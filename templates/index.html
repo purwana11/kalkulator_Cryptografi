@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="id" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KriptoClassical — Kalkulator Kriptografi Klasik</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <!-- Phosphor Icons -->
+  <script src="https://unpkg.com/@phosphor-icons/web@2.1.1/src/index.js" defer></script>
+</head>
+<body>
+
+<!-- Loading Overlay -->
+<div id="loadingOverlay">
+  <div class="loading-card">
+    <div class="loading-ring"></div>
+    <div class="loading-text">Menghitung...</div>
+  </div>
+</div>
+
+<!-- Scroll to Top -->
+<button id="scrollTop" title="Kembali ke atas">↑</button>
+
+<!-- NAVBAR -->
+<nav class="navbar navbar-expand-lg sticky-top">
+  <div class="container">
+    <a class="navbar-brand" href="#">
+      <span class="brand-icon">🔐</span>
+      KriptoClassical
+    </a>
+    <button class="btn" id="themeToggle" type="button">
+      <span id="themeIcon">🌙</span> <span id="themeLabel">Dark Mode</span>
+    </button>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main class="container py-4">
+
+  <!-- HERO -->
+  <section class="hero rounded-4 p-4 p-md-5 mb-4 shadow-sm">
+    <div class="hero-orb hero-orb-1"></div>
+    <div class="hero-orb hero-orb-2"></div>
+    <div class="row align-items-center g-4" style="position:relative">
+      <div class="col-lg-8">
+        <span class="badge-pill mb-3">Tugas 1 Kriptografi · Flask Web App</span>
+        <h1 class="display-6 fw-bold mb-2 mt-2" style="letter-spacing:-.5px">
+          Kalkulator Simulasi<br>Kriptografi Klasik
+        </h1>
+        <p class="lead mb-0" style="font-size:.98rem;opacity:.8">
+          Enkripsi &amp; dekripsi dengan rumus, proses langkah-demi-langkah, visualisasi matriks, dan history sesi.
+        </p>
+      </div>
+      <div class="col-lg-4">
+        <div class="info-card">
+          <div class="small fw-semibold mb-2" style="opacity:.6;letter-spacing:.5px;font-size:.75rem;text-transform:uppercase">Algoritma Tersedia</div>
+          <div>
+            <span class="algo-chip">Caesar</span>
+            <span class="algo-chip">Vigenere</span>
+            <span class="algo-chip">Affine</span>
+            <span class="algo-chip">Hill</span>
+            <span class="algo-chip">Playfair</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FLASH MESSAGES -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show mb-3" role="alert">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <!-- MAIN GRID -->
+  <div class="row g-4">
+
+    <!-- ===== LEFT: INPUT ===== -->
+    <div class="col-lg-5">
+      <div class="card rounded-4 shadow-sm h-100">
+        <div class="card-body p-4">
+          <h2 class="h4 fw-bold mb-4">Input Kalkulator</h2>
+          <form method="post" id="cipherForm" novalidate>
+
+            <!-- Algorithm -->
+            <div class="mb-3">
+              <label class="form-label">Algoritma</label>
+              <select class="form-select" name="algorithm" id="algorithmSelect">
+                {% set selected_algorithm = selected_algorithm|default('caesar') %}
+                <option value="caesar"   {{ 'selected' if selected_algorithm == 'caesar'   else '' }}>Caesar Cipher</option>
+                <option value="vigenere" {{ 'selected' if selected_algorithm == 'vigenere' else '' }}>Vigenere Cipher</option>
+                <option value="affine"   {{ 'selected' if selected_algorithm == 'affine'   else '' }}>Affine Cipher</option>
+                <option value="hill"     {{ 'selected' if selected_algorithm == 'hill'     else '' }}>Hill Cipher</option>
+                <option value="playfair" {{ 'selected' if selected_algorithm == 'playfair' else '' }}>Playfair Cipher</option>
+              </select>
+            </div>
+
+            <!-- Mode -->
+            <div class="mb-3">
+              <label class="form-label">Mode</label>
+              {% set selected_mode = selected_mode|default('encrypt') %}
+              <div class="btn-group w-100" role="group">
+                <input type="radio" class="btn-check" name="mode" id="encrypt" value="encrypt" {{ 'checked' if selected_mode == 'encrypt' else '' }}>
+                <label class="btn btn-outline-primary" for="encrypt">🔒 Enkripsi</label>
+                <input type="radio" class="btn-check" name="mode" id="decrypt" value="decrypt" {{ 'checked' if selected_mode == 'decrypt' else '' }}>
+                <label class="btn btn-outline-primary" for="decrypt">🔓 Dekripsi</label>
+              </div>
+            </div>
+
+            <!-- Text Input -->
+            <div class="mb-3">
+              <label class="form-label">Teks Input</label>
+              <textarea class="form-control" name="text" rows="5"
+                placeholder="Masukkan plaintext atau ciphertext..." required>{{ input_text|default('') }}</textarea>
+              <div class="form-text">Caesar/Vigenere/Affine: mempertahankan spasi &amp; tanda baca. Hill/Playfair: huruf A-Z saja.</div>
+            </div>
+
+            <!-- Caesar -->
+            <div class="key-panel" data-key="caesar">
+              <label class="form-label">Shift / Key Caesar <span data-tooltip="Nilai pergeseran antara 1–25" style="cursor:help;font-size:.8rem">ⓘ</span></label>
+              <input type="number" min="1" max="25" class="form-control" name="caesar_shift" value="3">
+            </div>
+
+            <!-- Vigenere -->
+            <div class="key-panel d-none" data-key="vigenere">
+              <label class="form-label">Keyword Vigenere</label>
+              <input type="text" class="form-control" name="vigenere_key" value="KUNCI" placeholder="Contoh: KUNCI">
+            </div>
+
+            <!-- Affine -->
+            <div class="key-panel d-none" data-key="affine">
+              <div class="row g-2">
+                <div class="col-6">
+                  <label class="form-label">Nilai a <span data-tooltip="Harus relatif prima dengan 26" style="cursor:help;font-size:.8rem">ⓘ</span></label>
+                  <input type="number" class="form-control" name="affine_a" value="5">
+                </div>
+                <div class="col-6">
+                  <label class="form-label">Nilai b</label>
+                  <input type="number" class="form-control" name="affine_b" value="8">
+                </div>
+              </div>
+              <div class="form-text">a harus relatif prima dengan 26.</div>
+            </div>
+
+            <!-- Hill -->
+            <div class="key-panel d-none" data-key="hill">
+              <label class="form-label">Ukuran Matriks Hill</label>
+              <select class="form-select mb-2" name="hill_size">
+                <option value="2">2×2</option>
+                <option value="3">3×3</option>
+              </select>
+              <label class="form-label">Matriks Kunci <span data-tooltip="Pisahkan angka dengan spasi" style="cursor:help;font-size:.8rem">ⓘ</span></label>
+              <input type="text" class="form-control" name="hill_matrix" value="3 3 2 5" placeholder="Contoh 2×2: 3 3 2 5">
+              <div class="form-text">Matriks wajib memiliki invers modulo 26.</div>
+            </div>
+
+            <!-- Playfair -->
+            <div class="key-panel d-none" data-key="playfair">
+              <label class="form-label">Keyword Playfair</label>
+              <input type="text" class="form-control" name="playfair_key" value="MONARCHY" placeholder="Contoh: MONARCHY">
+            </div>
+
+            <button class="btn btn-primary w-100 mt-4 py-2 fw-semibold" type="submit" id="submitBtn">
+              Hitung Sekarang
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== RIGHT: RESULT + HISTORY ===== -->
+    <div class="col-lg-7">
+
+      <!-- Result Card -->
+      <div class="card rounded-4 shadow-sm mb-4 result-card">
+        <div class="card-body p-4">
+          <h2 class="h4 fw-bold mb-3">Hasil</h2>
+
+          {% if result %}
+            <!-- Result Box -->
+            <div class="result-box mb-3">
+              <div class="result-label">
+                <span>{{ title }}</span>
+                <span>{{ selected_mode|title }}</span>
+                <span>Key: {{ key_display }}</span>
+              </div>
+              <div class="d-flex align-items-start justify-content-between gap-2 mt-1">
+                <div class="result-value">{{ result }}</div>
+                <button class="copy-btn flex-shrink-0" type="button" data-copy-text="{{ result|e }}" title="Salin hasil">
+                  📋 Salin
+                </button>
+              </div>
+            </div>
+
+            <!-- Hill Matrix -->
+            {% if hill_matrix %}
+              <h3 class="h6 fw-bold mt-4 mb-2">Matriks Hill</h3>
+              <div class="d-flex flex-wrap gap-3">
+                <div>
+                  <div class="small mb-1" style="opacity:.6;font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.5px">K</div>
+                  {% include 'matrix.html' with context %}
+                </div>
+                <div>
+                  <div class="small mb-1" style="opacity:.6;font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.5px">K⁻¹ mod 26</div>
+                  <table class="matrix-table">
+                    {% for row in hill_inverse %}
+                      <tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+                    {% endfor %}
+                  </table>
+                </div>
+              </div>
+            {% endif %}
+
+            <!-- Playfair Matrix -->
+            {% if playfair_matrix %}
+              <h3 class="h6 fw-bold mt-4 mb-2">Tabel Playfair 5×5</h3>
+              <table class="matrix-table playfair-table mb-2">
+                {% for row in playfair_matrix %}
+                  <tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+                {% endfor %}
+              </table>
+              <div class="small" style="color:var(--clr-muted)">Pairing: {{ pairs|join(', ') }}</div>
+            {% endif %}
+
+            <!-- Steps -->
+            <h3 class="h6 fw-bold mt-4 mb-2">Langkah Perhitungan</h3>
+            <ol class="steps list-group list-group-numbered">
+              {% for step in steps %}
+                <li class="list-group-item">{{ step }}</li>
+              {% endfor %}
+            </ol>
+
+          {% else %}
+            <div class="empty-state">
+              <span class="empty-icon">🔐</span>
+              <p class="mb-0" style="color:var(--clr-muted)">
+                Pilih algoritma, masukkan teks dan key, lalu klik <strong>Hitung Sekarang</strong>.
+              </p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- History Card -->
+      <div class="card rounded-4 shadow-sm">
+        <div class="card-body p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h4 fw-bold mb-0">History</h2>
+            <a href="{{ url_for('clear_history') }}" class="btn btn-outline-danger btn-sm">Hapus Semua</a>
+          </div>
+          {% if history %}
+            <div class="table-responsive">
+              <table class="table align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Algoritma</th>
+                    <th>Mode</th>
+                    <th>Input</th>
+                    <th>Key</th>
+                    <th>Hasil</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for item in history %}
+                    <tr>
+                      <td><span class="algo-chip">{{ item.algorithm }}</span></td>
+                      <td>{{ item.mode }}</td>
+                      <td class="text-break">{{ item.input }}</td>
+                      <td><code style="font-size:.8rem">{{ item.key }}</code></td>
+                      <td class="text-break fw-semibold">{{ item.result }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p class="mb-0" style="color:var(--clr-muted);font-size:.9rem">Belum ada riwayat perhitungan.</p>
+          {% endif %}
+        </div>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
